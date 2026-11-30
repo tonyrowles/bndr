@@ -245,6 +245,13 @@ func (a *application) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", 405)
 		return
 	}
+	if r.URL.Path == "/favicon.svg" || r.URL.Path == "/favicon.ico" {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Header().Set("Content-Security-Policy", faviconContentPolicy)
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Write(favicon)
+		return
+	}
 	if r.URL.Path == "/" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(dashboard)

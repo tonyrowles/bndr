@@ -114,3 +114,32 @@ func TestPreviewDisableStopsCaptureScheduling(t *testing.T) {
 		t.Fatal("disabled preview scheduled a page capture")
 	}
 }
+
+func TestFavicon(t *testing.T) {
+	prefs, err := loadPreferences(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newApplication(context.Background(), "192.168.1.50", 4000, nil, prefs, testNetworks)
+	defer a.Close()
+	if page := api(t, a, "GET", "/", "").Body.String(); !strings.Contains(page, `<link rel="icon" href="/favicon.svg" type="image/svg+xml">`) {
+		t.Fatal("dashboard does not link the favicon")
+	}
+	for _, path := range []string{"/favicon.svg", "/favicon.ico"} {
+		response := api(t, a, "GET", path, "")
+		if response.Code != 200 || response.Header().Get("Content-Type") != "image/svg+xml" || !strings.HasPrefix(response.Body.String(), "<svg") {
+			t.Fatalf("%s: %d %q", path, response.Code, response.Header().Get("Content-Type"))
+		}
+		policy := response.Header().Get("Content-Security-Policy")
+		if !strings.Contains(policy, "default-src 'none'") || !strings.Contains(policy, "style-src 'sha256-") || strings.Contains(policy, "unsafe-inline") {
+			t.Fatalf("%s policy: %s", path, policy)
+		}
+	}
+	req := httptest.NewRequest("GET", "/favicon.svg", nil)
+	req.Host = "audit-rebinding.invalid:4000"
+	response := httptest.NewRecorder()
+	a.ServeHTTP(response, req)
+	if response.Code != 403 {
+		t.Fatalf("forged Host on favicon returned %d, want 403", response.Code)
+	}
+}

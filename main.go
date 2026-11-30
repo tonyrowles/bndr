@@ -20,6 +20,9 @@ import (
 //go:embed public/index.html
 var dashboard []byte
 
+//go:embed public/favicon.svg
+var favicon []byte
+
 var version = "dev"
 
 func main() {
