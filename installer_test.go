@@ -159,15 +159,25 @@ esac
 	if !strings.Contains(string(data), `ExecStart=":`+strings.ReplaceAll(filepath.Join(bin, "bndr"), "%", "%%")+`"`) {
 		t.Fatal(string(data))
 	}
-	// Ask systemd's parser to validate the generated paths and directives.
+	envFile := filepath.Join(config, "bndr/bndr.env")
+	// EnvironmentFile= is not unquoted by systemd: a quoted value, or a "-" inside
+	// quotes, is rejected as a relative path and the settings file is ignored.
+	if !strings.Contains(string(data), "\nEnvironmentFile=-"+strings.ReplaceAll(envFile, "%", "%%")+"\n") {
+		t.Fatal(string(data))
+	}
+	// Ask systemd's parser to validate the generated paths and directives. verify
+	// exits 0 for ignored directives, so its warnings are checked as well.
 	if tool, err := exec.LookPath("systemd-analyze"); err == nil {
 		command := exec.Command(tool, "--user", "verify", unit)
 		command.Env = env
-		if output, err := command.CombinedOutput(); err != nil && !strings.Contains(string(output), "Failed to lookup RuntimeDirectory path") {
+		output, err := command.CombinedOutput()
+		if err != nil && !strings.Contains(string(output), "Failed to lookup RuntimeDirectory path") {
 			t.Fatalf("unit validation: %v\n%s", err, output)
 		}
+		if strings.Contains(string(output), "ignoring") {
+			t.Fatalf("systemd ignored a directive:\n%s", output)
+		}
 	}
-	envFile := filepath.Join(config, "bndr/bndr.env")
 	custom := []byte("BNDR_PORT=4010\n")
 	os.WriteFile(envFile, custom, 0600)
 	out, err = installer(t, env, "--bin-dir", bin, "--service")
