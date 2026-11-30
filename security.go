@@ -21,6 +21,9 @@ func validHost(host, lan string, port int) bool {
 
 var dashboardContentPolicy = contentPolicy(dashboard)
 
+// The favicon's inline style (its dark-mode colors) is allowed by hash, like the dashboard's.
+var faviconContentPolicy = contentPolicy(favicon)
+
 func contentPolicy(html []byte) string {
 	hashes := func(tag string) string {
 		pattern := regexp.MustCompile(`(?s)<` + tag + `(?:\s[^>]*)?>(.*?)</` + tag + `>`)
