@@ -115,9 +115,12 @@ if [ "$service" = yes ]; then
 ENV
         )
     fi
-    # Quote paths for systemd; the colon prefix disables environment substitution.
+    # Quote ExecStart for systemd; the colon prefix disables environment substitution.
     unit_binary=$(printf '%s' "$binary" | sed 's/\\/\\\\/g; s/"/\\"/g; s/%/%%/g')
-    unit_env=$(printf '%s' "$env_file" | sed 's/\\/\\\\/g; s/"/\\"/g; s/%/%%/g')
+    # EnvironmentFile= takes the rest of the line as the path and does not unquote
+    # it, so it stays unquoted with the optional "-" prefix first. Only systemd
+    # specifiers need escaping.
+    unit_env=$(printf '%s' "$env_file" | sed 's/%/%%/g')
     cat > "$unit" <<UNIT
 [Unit]
 Description=bndr LAN dashboard for local development apps
@@ -126,7 +129,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 ExecStart=":$unit_binary"
-EnvironmentFile="-$unit_env"
+EnvironmentFile=-$unit_env
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=20
