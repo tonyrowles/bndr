@@ -60,7 +60,7 @@ Use the ARM64 archive on ARM machines. Unauthenticated installer downloads requi
 
 bndr is a Go application with its dashboard embedded in a single binary. Running a built binary does not require Go or Node.js. Linux is required for socket discovery.
 
-Build with Go 1.26.10 or newer (the pinned toolchain is Go 1.27.3):
+Build with Go 1.26.10 or newer (the pinned toolchain is Go 1.27.4):
 
 ```sh
 make build
